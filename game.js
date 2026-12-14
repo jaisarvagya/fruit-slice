@@ -788,7 +788,9 @@ function updateSword(dt) {
 function buildRibbon(geo, pos, col, width, heatScale) {
   // a crescent along the path the tip travelled, not the whole swept surface
   const n = trailHist.length;
+  const m0 = geo === trailGeo ? trailMesh : coreMesh;
   const pts = [];
+  if (!n) { m0.visible = false; return; }
   for (let i = 0; i < Math.min(n, TRAIL_N); i++) {
     const h = trailHist[i];
     pts.push(h.t);
