@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0409" />
+<title>SLICE controller</title>
+<style>
+  :root { --neon: #ffd166; --hot: #ff4d6d; --ink: #fff5ec; --dim: #c9a99b; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0409; color: var(--ink);
+    font-family: "Segoe UI", Inter, system-ui, -apple-system, Roboto, sans-serif;
+    touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600;
+    padding: 7px 12px; border-radius: 99px; background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.08); color: var(--dim); }
+  .pill .dot { width: 8px; height: 8px; border-radius: 99px; background: #ff5c5c; box-shadow: 0 0 10px #ff5c5c; }
+  .pill.on { color: #7dffb0; border-color: rgba(125,255,176,.35); }
+  .pill.on .dot { background: #7dffb0; box-shadow: 0 0 10px #7dffb0; }
+  .mini { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    padding: 8px 12px; border-radius: 99px; background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.1); color: #f0dfd6; font-family: inherit; }
+  h1 { margin: 10px 0 0; text-align: center; font-size: 20px; letter-spacing: .3em; font-weight: 900;
+    background: linear-gradient(92deg, #ffd166, #ff8a5c 50%, #ff4d6d);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  .arena { position: relative; flex: 1; margin: 12px 0 0; border-radius: 22px;
+    background: radial-gradient(circle at 50% 60%, rgba(255,120,140,.10), rgba(255,255,255,.02) 60%, rgba(0,0,0,.2));
+    border: 1px solid rgba(255,255,255,.08); overflow: hidden; min-height: 180px; }
+  .arena::before { content: ""; position: absolute; left: 50%; top: 10%; bottom: 10%; width: 1px; background: rgba(255,255,255,.07); }
+  .pivot { position: absolute; left: 50%; bottom: 16px; width: 12px; height: 12px; margin: 0 0 -6px -6px;
+    border-radius: 50%; background: rgba(255,209,102,.55); box-shadow: 0 0 18px rgba(255,209,102,.6); }
+  .sword { position: absolute; left: 50%; bottom: 16px; width: 3px; height: 58%; margin-left: -1.5px;
+    transform-origin: 50% 100%; border-radius: 3px;
+    background: linear-gradient(to top, rgba(255,255,255,.15), rgba(210,236,255,.95) 30%, #fff);
+    box-shadow: 0 0 14px rgba(180,225,255,.55); will-change: transform; }
+  .sword::after { content: ""; position: absolute; left: -7px; bottom: -9px; width: 17px; height: 9px;
+    border-radius: 3px; background: linear-gradient(#ffd166, #ff8a5c); }
+  .aim { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+    left: 50%; top: 50%; background: radial-gradient(circle at 40% 35%, #fff, #ffd166 45%, #ff8a5c);
+    box-shadow: 0 0 30px rgba(255,209,102,.75); opacity: 0; }
+  .hint { text-align: center; font-size: 12.5px; color: var(--dim); margin: 10px 2px 0; min-height: 52px; line-height: 1.55; }
+  .btn { border: 0; font-family: inherit; font-weight: 900; letter-spacing: .16em; border-radius: 22px; color: #160608; }
+  .start { margin: 12px 0 0; width: 100%; height: 76px; font-size: 19px;
+    background: linear-gradient(92deg, #ffd166, #ff8a5c); box-shadow: 0 14px 40px rgba(255,140,90,.3); }
+  .start.hidden { display: none; }
+  .foot { display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 12.5px;
+    color: var(--dim); margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .foot b { color: var(--ink); font-size: 15px; }
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+    background: rgba(8,3,6,.95); padding: 26px; text-align: center; }
+  .overlay.hidden { display: none; }
+  .overlay h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: .12em; color: var(--hot); }
+  .overlay .big { font-size: 56px; font-weight: 900; color: var(--neon); margin: 2px 0 10px; }
+  .overlay p { margin: 0 0 18px; color: var(--dim); font-size: 14px; }
+  .wide { width: 100%; height: 64px; font-size: 16px; background: linear-gradient(92deg, #ffd166, #ff8a5c); }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Connecting...</span></div>
+    <button class="mini" id="calib">Recentre</button>
+  </div>
+  <h1>SLICE</h1>
+  <div class="arena" id="arena">
+    <div class="pivot"></div>
+    <div class="sword" id="sword"></div>
+    <div class="aim" id="aim"></div>
+  </div>
+  <div class="hint" id="hint">Hold the phone in your hand like a sword hilt, screen toward you. The white line shows where the blade is pointing on the laptop.</div>
+  <button class="btn start" id="start">START</button>
+  <div class="foot"><span><b id="score">0</b> score</span><span><b id="lives">3</b> lives</span><span><b id="best">0</b> best</span></div>
+  <div class="overlay hidden" id="overlay">
+    <div>
+      <h2>GAME OVER</h2>
+      <div class="big" id="ovScore">0</div>
+      <p>Tap restart and swing again.</p>
+      <button class="btn wide" id="ovBtn">RESTART</button>
+    </div>
+  </div>
+  <script src="./vendor/peerjs.min.js"></script>
+  <script src="./vendor/mqtt.min.js"></script>
+  <script type="module" src="./controller.js"></script>
+</body>
+</html>
